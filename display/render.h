@@ -90,8 +90,8 @@ inline std::pair<std::string, std::string> split_place(const std::string &s) {
 }inline std::string shutter_text(int pos) {
   if (pos < 0) return "–";
   if (pos >= 100) return "offen";
-  if (pos <= 0) return "geschlossen";
-  return esphome::to_string(pos) + " % offen";
+  if (pos <= 0) return "geschl.";  // short: the text next to the door symbol has only ~82 px before the window symbol
+  return esphome::to_string(pos) + " % auf";
 }
 
 // ---------- Drawing ----------
@@ -413,14 +413,20 @@ void render(D &it, const Model &m, const Fonts &F, const T &now, bool gray = fal
       it.print(tx, 192, F.room, DARK, TextAlign::BASELINE_LEFT, "Entnehmen");
       return;
     }
-    it.printf(cx, cy + 7, F.value, TextAlign::BASELINE_CENTER, "%d %%", p);
+    // "100 %" in the big font is wider than the hole of the ring (inner radius 32): use the smaller font then
+    char pct_txt[8];
+    snprintf(pct_txt, sizeof pct_txt, "%d %%", p);
+    const bool pct_wide = P.width_of(pct_txt, F.value) > 54;
+    it.print(cx, cy + (pct_wide ? 6 : 7), pct_wide ? F.value_s : F.value, TextAlign::BASELINE_CENTER, pct_txt);
+    std::string phase = m.wa_phase;
     if (m.wa_left >= 0) {
       const int min = (m.wa_left + 59) / 60;
       it.print(tx, 108, F.label, LIGHT, TextAlign::BASELINE_LEFT, "NOCH");
       it.printf(tx, 138, F.head, TextAlign::BASELINE_LEFT, "%d:%02d h", min / 60, min % 60);
-      const std::string phase = !m.wa_phase.empty() ? m.wa_phase : min > 20 ? "Waschen" : min > 8 ? "Spülen" : "Schleudern";
-      it.print(tx, 192, F.room, DARK, TextAlign::BASELINE_LEFT, P.fit(phase, F.room, 118).c_str());  // the column ends at x + 226
+      if (m.wa_phase.empty()) phase = min > 20 ? "Waschen" : min > 8 ? "Spülen" : "Schleudern";
     }
+    // the phase is also shown without a time left (dry cycle announced, duration not known yet)
+    if (!phase.empty()) it.print(tx, 192, F.room, DARK, TextAlign::BASELINE_LEFT, P.fit(phase, F.room, 118).c_str());  // the column ends at x + 226
     if (!m.wa_end.empty()) it.printf(tx, 166, F.text, TextAlign::BASELINE_LEFT, "Ende %s", m.wa_end.c_str());
   };
   auto scene_tile = [&](int x) {
