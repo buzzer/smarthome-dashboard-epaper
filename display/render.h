@@ -419,15 +419,21 @@ void render(D &it, const Model &m, const Fonts &F, const T &now, bool gray = fal
     const bool pct_wide = P.width_of(pct_txt, F.value) > 54;
     it.print(cx, cy + (pct_wide ? 6 : 7), pct_wide ? F.value_s : F.value, TextAlign::BASELINE_CENTER, pct_txt);
     std::string phase = m.wa_phase;
-    if (m.wa_left >= 0) {
+    // estimated (dry cycle): "NOCH ETWA" and "Ende ~hh:mm"; once the estimate has run out "Gleich fertig" until the cycle ends
+    const bool est_over = m.wa_est && m.wa_left == 0;
+    if (est_over) {
+      it.print(tx, 138, F.head, TextAlign::BASELINE_LEFT, "Gleich");
+      it.print(tx, 166, F.text, TextAlign::BASELINE_LEFT, "fertig");
+    } else if (m.wa_left >= 0) {
       const int min = (m.wa_left + 59) / 60;
-      it.print(tx, 108, F.label, LIGHT, TextAlign::BASELINE_LEFT, "NOCH");
+      it.print(tx, 108, F.label, LIGHT, TextAlign::BASELINE_LEFT, m.wa_est ? "NOCH ETWA" : "NOCH");
       it.printf(tx, 138, F.head, TextAlign::BASELINE_LEFT, "%d:%02d h", min / 60, min % 60);
       if (m.wa_phase.empty()) phase = min > 20 ? "Waschen" : min > 8 ? "Spülen" : "Schleudern";
     }
-    // the phase is also shown without a time left (dry cycle announced, duration not known yet)
+    // the phase is also shown without a time left
     if (!phase.empty()) it.print(tx, 192, F.room, DARK, TextAlign::BASELINE_LEFT, P.fit(phase, F.room, 118).c_str());  // the column ends at x + 226
-    if (!m.wa_end.empty()) it.printf(tx, 166, F.text, TextAlign::BASELINE_LEFT, "Ende %s", m.wa_end.c_str());
+    if (!m.wa_end.empty() && !est_over)
+      it.printf(tx, 166, F.text, TextAlign::BASELINE_LEFT, m.wa_est ? "Ende ~%s" : "Ende %s", m.wa_end.c_str());
   };
   auto scene_tile = [&](int x) {
     it.print(x, 74, F.label, LIGHT, TextAlign::BASELINE_LEFT, "SZENE AKTIV");

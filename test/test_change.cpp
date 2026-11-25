@@ -50,6 +50,10 @@ int main() {
   m.power = 700; m.en_today = 5.4f; step("power and energy change during the washer (not shown)", m, false);
   m.wa_left = 3500; m.wa_progress = 11; step("washer: 50 s less time left (same 10 minute step)", m, false);
   m.wa_left = 2900; m.wa_progress = 28; step("washer: 10 minutes later", m, true);
+  m.wa_phase = "Trocknen"; m.wa_left = 5340; m.wa_end = "16:12"; m.wa_est = true; step("dry cycle with estimated time", m, true);
+  m.wa_left = 4980; m.wa_progress = 8; step("dry estimate: six minutes later (same 10 minute step)", m, false);
+  m.wa_left = 0; m.wa_progress = 99; step("dry estimate ran out (Gleich fertig)", m, true);
+  m.wa_est = false; m.wa_phase.clear();
   m.wa_done = true; m.wa_left = 0; m.wa_end = "14:42"; step("washer finished", m, true);
   m.wa_active = false; step("washer off (power shown again)", m, true);
   m.night = true; step("sunset alone (moon appears with the next redraw)", m, false);

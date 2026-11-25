@@ -112,6 +112,7 @@ struct Model {
   int wa_left = -1;        // seconds, -1 unknown
   std::string wa_phase;    // "Waschen", "Spülen", ... from the ThinQ state; empty = derive from the time left
   std::string wa_end;      // "hh:mm": expected end while running, end time when done
+  bool wa_est = false;     // wa_left and wa_end are estimated (dry cycle, the washer reports no timer then)
 };
 
 // Called before every redraw in maintenance mode, if set (packages/battery.yaml measures the battery there)
