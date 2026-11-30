@@ -39,6 +39,7 @@ esphome:
     - system/sntp.h
     - display/model.h
     - display/parse.h
+    - display/wake_health.h
     - display/rtc_state.h
     - display/change.h
     - display/wind.h

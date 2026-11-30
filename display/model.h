@@ -98,7 +98,9 @@ struct Model {
   int roll_fe = -1, roll_tu = -1;  // living room shutters, % open
 
   float vbat = NAN;         // battery voltage (packages/battery.yaml), NAN without measurement
-  bool batt_low = false;    // hint "Akku schwach"
+  bool batt_low = false;    // hint "Akku schwach" from the voltage
+  bool wake_warn = false;   // hint "Akku schwach" from failed wake-ups (display/wake_health.h)
+  bool batt_hint() const { return batt_low || wake_warn; }
   bool batt_empty = false;  // draw "Akku leer" and sleep without WiFi
 
   bool pr_active = false;

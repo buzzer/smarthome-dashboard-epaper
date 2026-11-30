@@ -22,3 +22,8 @@ RTC_DATA_ATTR static uint8_t rtc_windy_n = 0;
 // Battery state (display/battery.h): hysteresis of the low hint, "empty" screen already drawn.
 RTC_DATA_ATTR static bool rtc_batt_low = false;
 RTC_DATA_ATTR static bool rtc_empty_drawn = false;
+
+// Failed wake-ups for the battery warning (display/wake_health.h). Not initialized at boot, so that it
+// can survive a brownout reset as well; health_boot() checks the magic and resets it after power-on.
+#include "wake_health.h"
+RTC_NOINIT_ATTR static dash::WakeHealth rtc_health;

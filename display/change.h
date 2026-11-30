@@ -66,7 +66,7 @@ inline ChangeResult changes(const Model &m, int today) {
   addi(m.ct_open);
   for (const auto &n : m.ct_names) add(n);
   add(m.attention);
-  addi(m.batt_low);
+  addi(m.batt_hint());
   section("contacts");
   for (int r : m.vent) addi(r);
   add("#");
