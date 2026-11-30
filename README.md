@@ -76,6 +76,12 @@ Estimated battery life with the 10-minute wake interval and the night pause (awa
 | LiFePO4 1800 mAh | ~3 months | ~5 months |
 | LiFePO4 2000 mAh | ~3.5 months | ~5.5 months |
 
+Measured in practice: the 2000 mAh cell lasted **about 2 months** (October and November 2026, until the
+failure on 2026-11-29 described under "Where the cell gives up"). It was charged to more than 80 % at
+the start of October, and the low-power modification was already done. That is roughly 24–32 mAh per
+day, more than twice the ~11 mAh estimated for the modified board, so plan with about 2 months per
+charge for now. Where the extra consumption comes from is still open.
+
 ## Battery monitoring
 
 `packages/battery.yaml` measures the supply voltage on GPIO33, which is wired directly to the 3.3 V pin
@@ -92,6 +98,41 @@ directly to the supply it runs from, the ADC saturates at ~3.13 and reads ~0.4 V
 Until the divider is fitted, `HomeDashboard1.yaml` overrides the thresholds with values measured on this
 board (3.12 ≈ 2.86 V, 3.07 ≈ 2.75 V). Readings below 2.5 V (pin not connected, powered via USB) are
 ignored. Remove the package if GPIO33 is not wired.
+
+### Where the cell gives up
+
+Observed on 2026-11-29 (2000 mAh cell, firmware since 2026-11-09, no divider fitted): the display
+normally connects to the broker about 100 times a day (6 per hour from 6 to 23 o'clock). From noon on
+it reached MQTT only 3 times an hour, then once at 15:48, and the next day only sporadically; between
+these there was not even a connection attempt in the Mosquitto log, so the wake-ups failed before MQTT,
+most likely in a brownout during the WiFi current peaks. The image simply stayed as it was. The cell
+measured **3.13 V at rest** with a multimeter afterwards, nearly empty for LiFePO4 (full ≈ 3.35 V at
+rest, flat plateau 3.2–3.3 V).
+
+| | ADC reading (`esphome/<name>/battery`) | cell at rest (multimeter) |
+|---|---|---|
+| connections failing (2026-11-29) | 3.129 | 3.133 V |
+| full (2026-11-30, charged to 3.6 V / 75 mA) | 3.129 | 3.368 V |
+
+The ADC reads 3.129 for a full and a nearly empty cell alike: without the divider it is saturated over
+the whole usable range of a LiFePO4 cell. So the interim thresholds in `HomeDashboard1.yaml` (on this
+measured, shifted scale) cannot warn before the device fails, and no threshold on that scale can. Until
+a divider is fitted, missing connections in the Mosquitto log are the only sign of the cell running down
+(`grep 'New client connected from <display IP>' mosquitto.log`), together with the measured battery life
+of about 2 months (see above).
+
+### Charging the cell with a bench power supply
+
+LiFePO4 is charged constant current / constant voltage:
+
+1. Disconnect the cell from the board.
+2. Set the voltage to 3.60 V (never above 3.65 V) and the current limit to 0.5 C at most; check the
+   polarity before connecting. The 2000 mAh cell here is charged with 0.7 A: at 1 A the bench supply
+   gave off a high-pitched chirp.
+3. Charge until the current has dropped to about C/20 (100 mA for 2000 mAh), then disconnect. Do not
+   leave the cell on the supply afterwards, and do not charge below 0 °C.
+
+The cell then rests at about 3.35 V.
 
 ## Language
 
