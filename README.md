@@ -111,24 +111,15 @@ rest, flat plateau 3.2–3.3 V).
 
 | | ADC reading (`esphome/<name>/battery`) | cell at rest (multimeter) |
 |---|---|---|
-| connections failing | 3.129 | 3.133 V |
+| connections failing (2026-11-29) | 3.129 | 3.133 V |
+| full (2026-11-30, charged to 3.6 V / 75 mA) | 3.129 | 3.368 V |
 
-The ADC still reported 3.129, above the interim `batt_low_v` of 3.12, so no warning appeared. The warning
-thresholds in `HomeDashboard1.yaml` are on this measured (shifted) scale and have to sit above 3.129 to
-fire in time. Whether the ADC reads noticeably higher with a full cell decides if that is possible at
-all; record the reading after a full charge in the table above. Until then, missing connections in the
-Mosquitto log show the cell running down
-(`grep 'New client connected from <display IP>' mosquitto.log`).
-
-Plan for new thresholds (still open, no divider will be fitted for now):
-
-1. Charge the cell fully (see below) and put it back.
-2. Read the retained `esphome/home-dashboard-1/battery` after the first wake-ups and add it to the table
-   as "full".
-3. If the full reading is clearly above 3.129, set `batt_low_v`, `batt_ok_v` and `batt_empty_v` in
-   `HomeDashboard1.yaml` on the ADC scale between the two readings, with `batt_low_v` above 3.129.
-   If it is about 3.13 too, the ADC cannot tell full from empty without the divider; then rely on the
-   connection count in the Mosquitto log instead.
+The ADC reads 3.129 for a full and a nearly empty cell alike: without the divider it is saturated over
+the whole usable range of a LiFePO4 cell. So the interim thresholds in `HomeDashboard1.yaml` (on this
+measured, shifted scale) cannot warn before the device fails, and no threshold on that scale can. Until
+a divider is fitted, missing connections in the Mosquitto log are the only sign of the cell running down
+(`grep 'New client connected from <display IP>' mosquitto.log`), together with the measured battery life
+of about 2 months (see above).
 
 ### Charging the cell with a bench power supply
 
