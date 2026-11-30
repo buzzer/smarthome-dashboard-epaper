@@ -77,8 +77,10 @@ Estimated battery life with the 10-minute wake interval and the night pause (awa
 | LiFePO4 2000 mAh | ~3.5 months | ~5.5 months |
 
 Measured in practice: the 2000 mAh cell lasted **about 2 months** (October and November 2026, until the
-failure on 2026-11-29 described under "Where the cell gives up"). That is roughly 30 mAh per day, well
-above the estimate, so plan with about 2 months per charge for now.
+failure on 2026-11-29 described under "Where the cell gives up"). It was charged to more than 80 % at
+the start of October, and the low-power modification was already done. That is roughly 24–32 mAh per
+day, more than twice the ~11 mAh estimated for the modified board, so plan with about 2 months per
+charge for now. Where the extra consumption comes from is still open.
 
 ## Battery monitoring
 
