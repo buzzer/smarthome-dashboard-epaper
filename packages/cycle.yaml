@@ -16,6 +16,21 @@ globals:
     type: uint32_t
     initial_value: '600'
 
+# Battery warning from failed wake-ups (display/wake_health.h): evaluate the reset reason first thing
+esphome:
+  on_boot:
+    - priority: 800
+      then:
+        - lambda: |-
+            const auto r = esp_reset_reason();
+            dash::Boot b = dash::Boot::OTHER;
+            dash::health_reset = "other";
+            if (r == ESP_RST_DEEPSLEEP) { b = dash::Boot::DEEP_SLEEP; dash::health_reset = "deepsleep"; }
+            else if (r == ESP_RST_POWERON) { b = dash::Boot::POWER_ON; dash::health_reset = "poweron"; }
+            else if (r == ESP_RST_BROWNOUT) { b = dash::Boot::BROWNOUT; dash::health_reset = "brownout"; }
+            dash::health_boot(rtc_health, b);
+            dash::M.wake_warn = rtc_health.warn;
+
 # triggered only via wake_cycle, never automatically
 deep_sleep:
   id: deep_sleep_ctrl
@@ -64,6 +79,18 @@ script:
           ESP_LOGI("cycle", "%s", r.redraw ? "redraw" : "unchanged, no redraw");
           if (!r.changed.empty()) ESP_LOGI("cycle", "Changed: %s", r.changed.c_str());
           if (!r.tolerance.empty()) ESP_LOGI("cycle", "Tolerance exceeded: %s", r.tolerance.c_str());
+          ESP_LOGI("cycle", "Wake-ups: %d of the last %d without WiFi, %u brownouts, reset %s%s",
+                   dash::health_recent_fails(rtc_health), dash::WAKE_WINDOW, (unsigned) rtc_health.brownouts,
+                   dash::health_reset, rtc_health.warn ? " - battery warning" : "");
+      # status of the failed wake-ups, early enough to be sent before deep sleep
+      - if:
+          condition:
+            mqtt.connected:
+          then:
+            - mqtt.publish:
+                topic: esphome/${name}/wake_health
+                payload: !lambda 'return dash::health_json(rtc_health, dash::health_reset);'
+                retain: true
       - if:
           condition:
             lambda: 'return id(g_need_draw);'
@@ -84,6 +111,8 @@ script:
           }
           if (secs < 60) secs = 60;
           id(g_sleep_s) = secs;
+          // count this wake-up for the battery warning: a weak cell no longer gets WiFi
+          dash::health_record(rtc_health, id(g_t_wifi) != 0);
           ESP_LOGI("cycle", "Sleeping %u s (awake for %u ms)", (unsigned) secs, (unsigned) millis());
       - switch.turn_off: epd_power
       - deep_sleep.enter:

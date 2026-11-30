@@ -207,7 +207,7 @@ void render(D &it, const Model &m, const Fonts &F, const T &now, bool gray = fal
       y += 52;
     };
 
-    if (m.batt_low) row(2, "Akku schwach", "");
+    if (m.batt_hint()) row(2, "Akku schwach", "");
     if (ct_known) {
       if (ct_open)
         row(1, esphome::to_string(m.ct_open) + (m.ct_open == 1 ? " Kontakt offen" : " Kontakte offen"),
@@ -552,7 +552,7 @@ void render(D &it, const Model &m, const Fonts &F, const T &now, bool gray = fal
   // Right: "Akku schwach", then "Lüften: ..." (only next to open contacts), then the attention text.
   const bool vent = !m.vent.empty();
   std::string attention;
-  if (m.batt_low) attention = "Akku schwach";
+  if (m.batt_hint()) attention = "Akku schwach";
   if (ct_open && vent) {
     std::string v;
     for (int r : m.vent) v += (v.empty() ? "" : " · ") + room_short(r);

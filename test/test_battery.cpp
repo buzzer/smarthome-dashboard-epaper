@@ -44,6 +44,9 @@ int main() {
   check("layout B: notice row", drawn(a, "[Akku schwach]"), true);
   dash::Model b;
   check("not low: nothing drawn", drawn(b, "Akku"), false);
+  dash::Model w;
+  w.wake_warn = true;
+  check("failed wake-ups: hint bar shows it", drawn(w, "[Akku schwach]"), true);
 
   esphome::display::Display e;
   dash::render_empty(e, F, 2.853f);

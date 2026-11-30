@@ -116,10 +116,31 @@ rest, flat plateau 3.2–3.3 V).
 
 The ADC reads 3.129 for a full and a nearly empty cell alike: without the divider it is saturated over
 the whole usable range of a LiFePO4 cell. So the interim thresholds in `HomeDashboard1.yaml` (on this
-measured, shifted scale) cannot warn before the device fails, and no threshold on that scale can. Until
-a divider is fitted, missing connections in the Mosquitto log are the only sign of the cell running down
-(`grep 'New client connected from <display IP>' mosquitto.log`), together with the measured battery life
-of about 2 months (see above).
+measured, shifted scale) cannot warn before the device fails, and no threshold on that scale can. The
+sign of the cell running down is failed wake-ups instead: in the Mosquitto log
+(`grep 'New client connected from <display IP>' mosquitto.log`) the 6 connections per hour first dropped
+to 2 on 2026-11-28 between 8 and 10 o'clock, about 1.5 days before the image stopped updating.
+
+### Warning from failed wake-ups
+
+The firmware counts these failures itself (`display/wake_health.h`, state in RTC memory):
+
+- A wake-up counts as failed when WiFi has not connected by the time the device goes back to sleep. A
+  wake-up with WiFi but without the broker does not count; that is not the battery.
+- 2 failures among the last 12 wake-ups, or a single brownout reset, show "Akku schwach" in the hint bar,
+  the same hint as the voltage thresholds.
+- Inserting the charged battery (power-on reset) clears the warning. So do 300 successful wake-ups in a
+  row (about 3 days at home), for a warning caused by a WiFi or router outage. Deep sleep and OTA updates
+  keep it.
+- Each successful wake-up publishes the counters retained on `esphome/<name>/wake_health`, e.g.
+  `{"recent_fails":2,"window":12,"wifi_fails":5,"brownouts":0,"ok_streak":0,"warn":true,"reset":"deepsleep"}`;
+  `reset` is the reason of the last boot (`poweron` after inserting the battery, `brownout`, `deepsleep`,
+  `other`). The log line "Wake-ups: …" shows the same.
+
+The warning only appears when a wake-up still gets through, so it helps while the cell is getting weak
+(as on 2026-11-28), not once it has failed completely. The thresholds are a first guess; check them with
+`wake_health` the next time the cell runs down. Node-RED watches the display from the outside as well
+(missing messages, charge reminder), see `docs/node-red-battery-plan.md`.
 
 ### Charging the cell with a bench power supply
 
@@ -244,6 +265,7 @@ AJ=../.esphome/build/home-dashboard-1/managed_components/bblanchon__arduinojson/
 g++ -std=gnu++20 -I mock -I $AJ -o build/test_change test_change.cpp && ./build/test_change
 g++ -std=gnu++20 -I mock -I $AJ -o build/test_wind test_wind.cpp && ./build/test_wind
 g++ -std=gnu++20 -I mock -I $AJ -o build/test_battery test_battery.cpp && ./build/test_battery
+g++ -std=gnu++20 -I mock -o build/test_wake_health test_wake_health.cpp && ./build/test_wake_health
 g++ -std=gnu++20 -I mock -I $AJ -o build/dump_scenario dump_scenario.cpp && python3 check_glyphs.py scenarios/*.json
 python3 build_compare.py <git-rev> scenarios
 g++ -std=gnu++20 -I mock -I $AJ -o build/compare build/compare.cpp && ./build/compare scenarios/*.json
