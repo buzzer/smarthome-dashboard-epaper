@@ -93,6 +93,50 @@ Until the divider is fitted, `HomeDashboard1.yaml` overrides the thresholds with
 board (3.12 ≈ 2.86 V, 3.07 ≈ 2.75 V). Readings below 2.5 V (pin not connected, powered via USB) are
 ignored. Remove the package if GPIO33 is not wired.
 
+### Where the cell gives up
+
+Observed on 2026-11-29 (2000 mAh cell, firmware since 2026-11-09, no divider fitted): the display
+normally connects to the broker about 100 times a day (6 per hour from 6 to 23 o'clock). From noon on
+it reached MQTT only 3 times an hour, then once at 15:48, and the next day only sporadically; between
+these there was not even a connection attempt in the Mosquitto log, so the wake-ups failed before MQTT,
+most likely in a brownout during the WiFi current peaks. The image simply stayed as it was. The cell
+measured **3.13 V at rest** with a multimeter afterwards, nearly empty for LiFePO4 (full ≈ 3.35 V at
+rest, flat plateau 3.2–3.3 V).
+
+| | ADC reading (`esphome/<name>/battery`) | cell at rest (multimeter) |
+|---|---|---|
+| connections failing | 3.129 | 3.133 V |
+
+The ADC still reported 3.129, above the interim `batt_low_v` of 3.12, so no warning appeared. The warning
+thresholds in `HomeDashboard1.yaml` are on this measured (shifted) scale and have to sit above 3.129 to
+fire in time. Whether the ADC reads noticeably higher with a full cell decides if that is possible at
+all; record the reading after a full charge in the table above. Until then, missing connections in the
+Mosquitto log show the cell running down
+(`grep 'New client connected from <display IP>' mosquitto.log`).
+
+Plan for new thresholds (still open, no divider will be fitted for now):
+
+1. Charge the cell fully (see below) and put it back.
+2. Read the retained `esphome/home-dashboard-1/battery` after the first wake-ups and add it to the table
+   as "full".
+3. If the full reading is clearly above 3.129, set `batt_low_v`, `batt_ok_v` and `batt_empty_v` in
+   `HomeDashboard1.yaml` on the ADC scale between the two readings, with `batt_low_v` above 3.129.
+   If it is about 3.13 too, the ADC cannot tell full from empty without the divider; then rely on the
+   connection count in the Mosquitto log instead.
+
+### Charging the cell with a bench power supply
+
+LiFePO4 is charged constant current / constant voltage:
+
+1. Disconnect the cell from the board.
+2. Set the voltage to 3.60 V (never above 3.65 V) and the current limit to 0.5 C at most; check the
+   polarity before connecting. The 2000 mAh cell here is charged with 0.7 A: at 1 A the bench supply
+   gave off a high-pitched chirp.
+3. Charge until the current has dropped to about C/20 (100 mA for 2000 mAh), then disconnect. Do not
+   leave the cell on the supply afterwards, and do not charge below 0 °C.
+
+The cell then rests at about 3.35 V.
+
 ## Language
 
 Code, comments and logs are in English. The texts shown on the display are German on purpose
