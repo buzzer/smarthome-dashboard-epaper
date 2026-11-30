@@ -76,6 +76,10 @@ Estimated battery life with the 10-minute wake interval and the night pause (awa
 | LiFePO4 1800 mAh | ~3 months | ~5 months |
 | LiFePO4 2000 mAh | ~3.5 months | ~5.5 months |
 
+Measured in practice: the 2000 mAh cell lasted **about 2 months** (October and November 2026, until the
+failure on 2026-11-29 described under "Where the cell gives up"). That is roughly 30 mAh per day, well
+above the estimate, so plan with about 2 months per charge for now.
+
 ## Battery monitoring
 
 `packages/battery.yaml` measures the supply voltage on GPIO33, which is wired directly to the 3.3 V pin
